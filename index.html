@@ -9,15 +9,29 @@
 .route-part{display:inline-block;white-space:nowrap}.route-part+.route-part::before{content:"→";color:#54765d;font-size:.55em;vertical-align:middle;margin:0 .32em}
 .read-setting{display:flex;align-items:center;gap:10px;font-weight:650}.read-setting input{width:1.25em;height:1.25em;accent-color:#185139}
 .entry>button{padding:5px 8px;font-size:.85rem}.entry small{white-space:nowrap}
+
+[hidden]{display:none!important}
+#botPanel{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;padding:12px 18px;margin-bottom:12px;background:#ffe4ce;border-radius:12px}
+#botPanel[hidden]{display:none}
+#botResult{font-weight:650;font-variant-numeric:tabular-nums}
+#levelInfo{background:#e2e8d8;border-radius:10px;padding:12px 14px;line-height:1.55}
+#levelInfo small{display:block}
+#setup select{width:100%}
 </style>
 <header><span class="logo"><b>◎</b> Dartpunkt</span><button id="newGame">Nowa gra</button></header>
 <main><div class="top"><h1>Tablica wyników</h1><span class="tag" id="mode"></span></div>
+<div id="botPanel" hidden><div><b id="botName"></b> <small id="botStats"></small></div><span id="botResult" role="status"></span></div>
 <section class="score"><canvas id="board" width="740" height="740" aria-hidden="true"></canvas><div class="stats"><div class="player tag" id="player"></div><div class="big" id="remaining" aria-live="polite"></div><span id="caption">punktów do końca</span><div id="other"></div></div></section>
 <div class="hint"><strong>◎ &nbsp; Checkout</strong><span id="checkout"></span></div>
-<div class="grid"><section class="card"><h2>Dodaj wynik kolejki</h2><label for="inputDevice">Mikrofon<select id="inputDevice"><option value="">Domyślny mikrofon</option></select></label><button id="findInputs" type="button" style="margin-bottom:12px">Wykryj mikrofony</button><button class="mic" id="mic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0014 0v-2M12 19v3m-4 0h8"/></svg><span id="micLabel">Włącz stały nasłuch</span></button><p class="muted">Włącz mikrofon raz. Powiedz np. „dwadzieścia pięć”, a kolejną liczbę dopiero po następnej kolejce. W ciszy aplikacja czeka.</p><label class="read-setting"><input type="checkbox" id="readScore">Czytaj na głos, ile zostało</label><small id="readHint">Po kolejce lub na pytanie „ile zostało?”.</small><form class="manual" id="form"><input id="points" aria-label="Suma punktów z kolejki" placeholder="Wpisz wynik 0–180" type="number" step="1" min="0" max="180" required inputmode="numeric"><button class="submit">Dodaj</button></form><p id="msg" role="status"></p></section>
+<div class="grid"><section class="card"><h2>Dodaj wynik kolejki</h2><label for="inputDevice">Mikrofon<select id="inputDevice"><option value="">Domyślny mikrofon</option></select></label><button id="findInputs" type="button" style="margin-bottom:12px">Wykryj mikrofony</button><button class="mic" id="mic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0014 0v-2M12 19v3m-4 0h8"/></svg><span id="micLabel">Włącz stały nasłuch</span></button><p class="muted">Włącz mikrofon raz. Powiedz np. „dwadzieścia pięć”, a kolejną liczbę dopiero po następnej kolejce. W ciszy aplikacja czeka.</p><label class="read-setting"><input type="checkbox" id="readScore"><span id="readLabel">Czytaj na głos, ile zostało</span></label>
+<label class="read-setting" id="botReadSetting" hidden><input type="checkbox" id="readBot">Czytaj wynik bota</label>
+<label>Język odczytu wyników<select id="readLang"><option value="pl-PL">Polski</option><option value="en-GB">Angielski (English)</option></select></label>
+<small id="readDetails" hidden>Po kolejce usłyszysz zdobyte punkty i wynik do zamknięcia. </small><small id="readHint">Możesz też zapytać „ile zostało?”.</small><form class="manual" id="form"><input id="points" aria-label="Suma punktów z kolejki" placeholder="Wpisz wynik 0–180" type="number" step="1" min="0" max="180" required inputmode="numeric"><button class="submit">Dodaj</button></form><p id="msg" role="status"></p></section>
 <section class="card"><div class="row"><h2>Historia kolejek</h2><button class="undo" id="undo">Cofnij ostatnią</button></div><div id="history" class="history"></div></section></div></main>
 <dialog id="rewind"><h2>Cofnąć grę?</h2><p id="rewindInfo"></p><div class="actions"><button id="keep">Anuluj</button><button class="submit" id="rewindOK">Cofnij kolejki</button></div></dialog>
-<dialog id="setup"><h2>Nowa gra</h2><label>Liczba graczy<select id="players"><option value="1">1 gracz</option><option value="2">2 graczy</option></select></label><label>Wynik początkowy<select id="start"><option>501</option><option>301</option></select></label><p class="muted" id="resetNote"></p><div class="actions"><button id="cancel">Anuluj</button><button class="submit" id="go">Rozpocznij</button></div></dialog>
+<dialog id="setup"><h2>Nowa gra</h2><label>Tryb gry<select id="players"><option value="1">1 gracz</option><option value="2">2 graczy</option><option value="bot">Gra z botem</option></select></label>
+<div id="botOptions" hidden><label>Poziom bota<select id="level"></select></label>
+<div id="levelInfo"><b id="preview"></b><small>Średnia na 3 lotki w wielu legach i szansa trafienia przy każdej próbie zamknięcia na doublu. Zaczynasz Ty.</small></div></div><label>Wynik początkowy<select id="start"><option>501</option><option>301</option></select></label><p class="muted" id="resetNote"></p><div class="actions"><button id="cancel">Anuluj</button><button class="submit" id="go">Rozpocznij</button></div></dialog>
 <dialog id="finish"><h2>Ostatnia lotka</h2><p>Czy ostatnia lotka trafiła w podwójne pole lub czerwony środek? Przy włączonym nasłuchu powiedz „tak” lub „nie”.</p><div class="actions"><button id="miss">Nie, bust</button><button class="submit" id="win">Tak, koniec gry</button></div></dialog>
 <script src="voice/vosk.js"></script>
 <script>
@@ -33,7 +47,83 @@ function words(n){if(n<10)return ones[n];if(n<20)return teens[n-10];if(n>=100)re
 function parseVoice(s){s=s.toLowerCase().replace(/[.,!?]/g,'').trim().replace(/^(?:wynik|rzuciłem|rzuciłam|mam)\s+/,'').replace(/\s+(?:punktów|punkty|punkt)$/,'').trim();for(let i=0;i<=180;i++)if(s===String(i)||s===words(i))return i;return NaN}
 let game={count:1,start:501,turns:[]},rec=null;try{const saved=JSON.parse(localStorage.dartpunkt);if(saved&&[1,2].includes(saved.count)&&[501,301].includes(saved.start)&&Array.isArray(saved.turns))game=saved}catch{}
 function state(){const left=Array(game.count).fill(game.start);game.turns.forEach((t,i)=>{if(!t.bust)left[i%game.count]-=t.n});const winner=left.indexOf(0),p=winner>=0?winner:game.turns.length%game.count;return {left,p,winner}}
-function render(){const {left,p,winner}=state(),n=left[p];$('mode').textContent=game.start+' / DOUBLE OUT';$('player').textContent=winner>=0?'Zwycięzca · Gracz '+(p+1):'Gracz '+(p+1)+' · Twoja kolej';$('remaining').textContent=n;$('caption').textContent=winner>=0?'Gra zakończona':'punktów do końca';$('other').textContent=game.count===2?'Gracz '+(2-p)+' · '+left[1-p]+' pkt':'';showCheckout(n,winner);$('undo').disabled=!game.turns.length;for(const el of [$('mic'),$('points'),$('form').querySelector('button')])el.disabled=winner>=0;$('history').replaceChildren();if(!game.turns.length)$('history').innerHTML='<p class="muted">Tutaj pojawi się wynik pierwszej kolejki.</p>';game.turns.forEach((t,i)=>{const div=document.createElement('div');div.className='entry';div.innerHTML='<small>#'+(i+1)+'</small><span>Gracz '+(i%game.count+1)+'</span><b>'+Number(t.n)+' pkt'+(t.bust?' · Bust':'')+'</b>';const back=document.createElement('button');back.textContent='Cofnij';back.setAttribute('aria-label','Cofnij do początku kolejki '+(i+1));back.onclick=()=>openRewind(i);div.append(back);$('history').prepend(div)});try{localStorage.dartpunkt=JSON.stringify(game)}catch{}}
+// Triple probabilities calibrated for the three-dart average across complete legs.
+const levels=[
+  {name:'Początkujący',avg:35,double:10,accuracy:{301:0.195,501:0.092}},
+  {name:'Amator',avg:50,double:17,accuracy:{301:0.249,501:0.171}},
+  {name:'Klubowy',avg:65,double:25,accuracy:{301:0.323,501:0.253}},
+  {name:'Ekspert',avg:80,double:35,accuracy:{301:0.401,501:0.328}},
+  {name:'Mistrz',avg:95,double:45,accuracy:{301:0.528,501:0.419}}
+];
+const boardOrder=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+function botVisit(left,level,accuracy){
+  const darts=[];
+  let n=0;
+  for(let i=0;i<3;i++){
+    const rest=left-n;
+    const route=routes.get(rest)?.split(' → ');
+    let hit, triple=false;
+    if(route?.length===1){
+      if(Math.random()<level.double/100){
+        darts.push(route[0]);
+        return {n:left,bust:false,darts};
+      }
+      hit=Math.random()<.5?rest/2:0;
+    }else{
+      // Prefer a single to leave a double when possible.
+      const setup=rest<=60 && [32,40,24,16,20,12,8,4,2].find(d=>rest>d&&rest-d<=20);
+      const target=setup?rest-setup:route?.length<=3-i?Number(route[0].slice(1)):rest===62?10:20;
+      const pos=boardOrder.indexOf(target);
+      const roll=Math.random();
+      if(roll<Math.max(.035,.55-accuracy*1.25)){
+        hit=boardOrder[(pos+(Math.random()<.5?1:19))%20];
+      }else if(!setup && roll>1-accuracy){
+        hit=target*3; triple=true;
+      }else hit=target;
+    }
+    darts.push(triple?'T'+hit/3:hit===25?'25':hit?'S'+hit:'—');
+    n+=hit;
+    if(left-n<=1)return {n,bust:true,darts};
+  }
+  return {n,bust:false,darts};
+}
+
+levels.forEach((l,i)=>$('level').add(new Option((i+1)+' · '+l.name,i)));
+const profile=l=>'Śr. '+l.avg+' · Double '+l.double+'%';
+function preview(){
+  $('botOptions').hidden=$('players').value!=='bot';
+  $('preview').textContent=profile(levels[$('level').value]);
+}
+$('level').onchange=$('players').onchange=preview;
+const vsBot=()=>game.count===2 && Number.isInteger(game.bot) && !!levels[game.bot];
+const playerName=p=>vsBot()?(p?'Bot':'Ty'):'Gracz '+(p+1);
+const botTurn=()=>vsBot() && state().winner<0 && state().p===1;
+let botTimer;
+function scheduleBot(){
+  clearTimeout(botTimer);
+  if(!botTurn()||$('setup').open||$('rewind').open)return;
+  botTimer=setTimeout(()=>{
+    if(!botTurn()||$('setup').open||$('rewind').open)return;
+    const level=levels[game.bot];
+    const t=botVisit(state().left[1],level,level.accuracy[game.start]);
+    record(t.n,t.bust,t.darts);
+  },1600);
+}
+for(const id of ['setup','rewind'])$(id).addEventListener('close',scheduleBot);
+function render(){const {left,p,winner}=state(),n=left[p];$('mode').textContent=game.start+' / DOUBLE OUT';
+const waiting=botTurn();
+$('botReadSetting').hidden=$('readDetails').hidden=!vsBot();
+$('readLabel').textContent=vsBot()?'Czytaj mój wynik':'Czytaj na głos, ile zostało';
+$('botPanel').hidden=!vsBot();
+if(vsBot()){
+  const l=levels[game.bot], last=game.turns[game.turns.length-1-game.turns.length%2];
+  $('botName').textContent='Bot · '+l.name;
+  $('botStats').textContent=profile(l);
+  $('botResult').textContent=waiting?'Bot rzuca…':last?.darts?last.darts.join('  ·  ')+'  →  '+(last.bust?'Bust':last.n+' pkt'):'Zaczynasz Ty';
+}
+$('player').textContent=winner>=0?'Zwycięzca · '+playerName(p):waiting?'Kolej bota':vsBot()?'Twoja kolej':playerName(p)+' · Twoja kolej';
+scheduleBot();
+$('remaining').textContent=n;$('caption').textContent=winner>=0?'Gra zakończona':'punktów do końca';$('other').textContent=game.count===2?playerName(1-p)+' · '+left[1-p]+' pkt':'';showCheckout(n,winner);$('undo').textContent=vsBot()?'Cofnij rundę':'Cofnij ostatnią';$('undo').disabled=!game.turns.length;for(const el of [$('mic'),$('points'),$('form').querySelector('button')])el.disabled=winner>=0||(waiting&&el!==$('mic'));$('history').replaceChildren();if(!game.turns.length)$('history').innerHTML='<p class="muted">Tutaj pojawi się wynik pierwszej kolejki.</p>';game.turns.forEach((t,i)=>{const div=document.createElement('div');div.className='entry';div.innerHTML='<small>#'+(i+1)+'</small><span>'+playerName(i%game.count)+'</span><b>'+Number(t.n)+' pkt'+(t.bust?' · Bust':'')+'</b>';const back=document.createElement('button');back.textContent='Cofnij';back.setAttribute('aria-label','Cofnij do początku kolejki '+(i+1));back.onclick=()=>openRewind(i);if(!vsBot()||i%2===0)div.append(back);$('history').prepend(div)});try{localStorage.dartpunkt=JSON.stringify(game)}catch{}}
 function showCheckout(remaining,winner){
   const area=$('checkout'), route=routes.get(remaining);
   area.classList.toggle('route',winner<0&&!!route);
@@ -56,6 +146,7 @@ function openRewind(index){
 }
 function rewindTo(index){
   if(index<0||index>=game.turns.length)return;
+  silence();
   game.turns.splice(index);
   $('points').value='';
   $('msg').textContent='Przywrócono wynik sprzed kolejki '+(index+1)+'.';
@@ -64,55 +155,89 @@ function rewindTo(index){
 }
 $('keep').onclick=()=>$('rewind').close();
 $('rewindOK').onclick=()=>{$('rewind').close();rewindTo(rewindIndex)};
-const synth=window.speechSynthesis,readToggle=$('readScore');
-let speaking=null,quietUntil=0,voiceWatchdog;
-try{readToggle.checked=localStorage.dartpunktRead==='1'}catch{}
-if(!synth){
-  readToggle.checked=false;
-  readToggle.disabled=true;
-  $('readHint').textContent='Ta przeglądarka nie udostępnia odczytu głosowego.';
-}else{synth.getVoices()}
-function silence(){
-  if(!speaking)return;
+const synth=window.speechSynthesis,readToggle=$('readScore'),botToggle=$('readBot');
+let speaking=null,quietUntil=0,voiceWatchdog,voiceQueue=[];
+for(const [toggle,key] of [[readToggle,'dartpunktRead'],[botToggle,'dartpunktReadBot']]){
+  try{toggle.checked=!!synth&&localStorage[key]==='1'}catch{}
+  toggle.disabled=!synth;
+  toggle.onchange=()=>{
+    try{localStorage[key]=toggle.checked?'1':'0'}catch{}
+    if(!toggle.checked)silence(toggle);
+    else if(!vsBot())announce(state().p);
+  };
+}
+const readLang=$('readLang');
+const defaultHint=$('readHint').textContent;
+readLang.disabled=!synth;
+try{if(localStorage.dartpunktReadLang==='en-GB')readLang.value='en-GB'}catch{}
+readLang.onchange=()=>{
+  silence();
+  $('readHint').textContent=defaultHint;
+  try{localStorage.dartpunktReadLang=readLang.value}catch{}
+};
+if(!synth)$('readHint').textContent='Ta przeglądarka nie udostępnia odczytu głosowego.';
+else synth.getVoices();
+
+function silence(toggle){
+  voiceQueue=toggle?voiceQueue.filter(item=>item.toggle!==toggle):[];
+  if(!speaking||(toggle&&speaking.toggle!==toggle))return;
   clearTimeout(voiceWatchdog);
   speaking=null;
   quietUntil=performance.now()+350;
   synth.cancel();
+  speakNext();
 }
-function announce(player,bust=false){
-  if(!readToggle.checked||!synth)return;
-  silence();
+function announce(player,bust=false,score){
+  const toggle=vsBot()&&player===1?botToggle:readToggle;
+  if(!synth||!toggle.checked)return;
   const remaining=state().left[player];
-  const who=game.count===2?'Gracz '+(player+1)+'. ':'';
-  const utterance=new SpeechSynthesisUtterance(who+(bust?'Bust. ':'')+(remaining?'Pozostało '+remaining+'.':'Koniec gry.'));
-  utterance.lang='pl-PL';
-  const polish=synth.getVoices().find(v=>v.lang.toLowerCase().startsWith('pl'));
-  if(polish)utterance.voice=polish;
-  speaking=utterance;
+  const english=readLang.value==='en-GB';
+  const who=english
+    ? (vsBot()?(player?'Bot. ':'Your score. '):game.count===2?'Player '+(player+1)+'. ':'')
+    : vsBot()?(player?'Bot. ':'Twój wynik. '):game.count===2?playerName(player)+'. ':'';
+  const result=bust?'Bust. ':vsBot()&&score!==undefined?score+'. ':'';
+  const status=english
+    ? (remaining?remaining+' remaining.':'Game shot.')
+    : (remaining?'Pozostało '+remaining+'.':'Koniec gry.');
+  const text=who+result+status;
+  voiceQueue.push({text,toggle});
+  speakNext();
+}
+function speakNext(){
+  if(speaking||!voiceQueue.length)return;
+  const item=voiceQueue.shift();
+  const utterance=new SpeechSynthesisUtterance(item.text);
+  const lang=readLang.value.toLowerCase();
+  const voices=synth.getVoices();
+  const voice=voices.find(v=>v.lang.toLowerCase()===lang)
+    || voices.find(v=>v.lang.toLowerCase().split(/[-_]/)[0]===lang.slice(0,2));
+  utterance.lang=voice?.lang||readLang.value;
+  if(voice)utterance.voice=voice;
+  speaking=item;
   function done(){
-    if(speaking!==utterance)return;
+    if(speaking!==item)return;
     clearTimeout(voiceWatchdog);
     speaking=null;
     quietUntil=performance.now()+350;
+    speakNext();
   }
   utterance.onend=done;
   utterance.onerror=()=>{
-    if(speaking!==utterance)return;
+    if(speaking!==item)return;
+    $('readHint').textContent='Odczyt niedostępny. Sprawdź dostępność głosu dla wybranego języka w ustawieniach urządzenia.';
     done();
-    $('readHint').textContent='Odczyt niedostępny. Sprawdź polski głos w ustawieniach mowy urządzenia.';
   };
-  voiceWatchdog=setTimeout(silence,12000);
+  voiceWatchdog=setTimeout(()=>{
+    if(speaking!==item)return;
+    synth.cancel();
+    done();
+  },12000);
   synth.speak(utterance);
 }
-readToggle.onchange=()=>{
-  try{localStorage.dartpunktRead=readToggle.checked?'1':'0'}catch{}
-  if(readToggle.checked)announce(state().p);
-  else silence();
-};
-function record(n,bust){const player=state().p;game.turns.push({n,bust});if(state().winner>=0)stop();$('points').value='';$('msg').textContent=bust?'Bust. Wynik gracza pozostaje bez zmian.':'Zapisano '+n+' pkt.';render();announce(player,bust)}
-function add(n){const {left,p,winner}=state();if(winner>=0)return;if(!valid.has(n)){ $('msg').textContent='Podaj sumę możliwą do uzyskania trzema lotkami (0–180).';return}const rest=left[p]-n;if(rest===0&&routes.has(n)){$('finish').showModal();return}record(n,rest<=1)}
+function record(n,bust,darts){const player=state().p;game.turns.push({n,bust,darts});if(state().winner>=0)stop();$('points').value='';$('msg').textContent=bust?'Bust. Wynik gracza pozostaje bez zmian.':'Zapisano '+n+' pkt.';render();announce(player,bust,n)}
+function add(n){const {left,p,winner}=state();if(winner>=0||botTurn())return;if(!valid.has(n)){ $('msg').textContent='Podaj sumę możliwą do uzyskania trzema lotkami (0–180).';return}const rest=left[p]-n;if(rest===0&&routes.has(n)){$('finish').showModal();return}record(n,rest<=1)}
 $('form').onsubmit=e=>{e.preventDefault();add(Number($('points').value))};for(const id of ['win','miss'])$(id).onclick=()=>{const {left,p}=state();$('finish').close();record(left[p],id==='miss')};
-$('undo').onclick=()=>rewindTo(game.turns.length-1);$('newGame').onclick=()=>{silence();stop();$('players').value=game.count;$('start').value=game.start;$('resetNote').textContent=game.turns.length?'Rozpoczęcie gry wyczyści obecną historię. Ostatni rzut musi trafić w podwójne pole.':'Ostatni rzut musi trafić w podwójne pole lub czerwony środek.';$('setup').showModal()};$('cancel').onclick=()=>$('setup').close();$('go').onclick=()=>{game={count:+$('players').value,start:+$('start').value,turns:[]};$('setup').close();$('msg').textContent='';$('points').value='';render()};
+$('undo').onclick=()=>rewindTo(game.turns.length-(vsBot()&&game.turns.length%2===0?2:1));$('newGame').onclick=()=>{silence();stop();$('players').value=vsBot()?'bot':game.count;$('level').value=vsBot()?game.bot:2;preview();$('start').value=game.start;$('resetNote').textContent=game.turns.length?'Rozpoczęcie gry wyczyści obecną historię. Ostatni rzut musi trafić w podwójne pole.':'Ostatni rzut musi trafić w podwójne pole lub czerwony środek.';$('setup').showModal()};$('cancel').onclick=()=>$('setup').close();$('go').onclick=()=>{const bot=$('players').value==='bot';game={count:bot?2:+$('players').value,bot:bot?+$('level').value:null,start:+$('start').value,turns:[]};$('setup').close();$('msg').textContent='';$('points').value='';render()};
 let listening=false, modelPromise=null, audio=null;
 const devices=navigator.mediaDevices;
 const deviceMenu=$('inputDevice');
