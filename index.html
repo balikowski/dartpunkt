@@ -17,12 +17,43 @@
 #levelInfo{background:#e2e8d8;border-radius:10px;padding:12px 14px;line-height:1.55}
 #levelInfo small{display:block}
 #setup select{width:100%}
+
+.leg-stats{margin-top:12px;padding:16px 20px}
+.leg-stats h2{font-size:18px;margin:0}
+.leg-stats dl{display:grid;grid-template-columns:repeat(6,1fr);margin:14px 0 0;gap:14px 0}
+.leg-stats dl div{border-left:1px solid #dfe1d7;padding-left:16px}
+.leg-stats dl div:first-child{border:0;padding:0}
+.leg-stats dt{color:#53695d;font-size:13px;font-weight:600}
+.leg-stats dd{margin:3px 0 0;font-size:25px;font-weight:800;font-variant-numeric:tabular-nums;color:#133e32}
+.leg-stats dl div:first-child dd{color:#af4316}
+@media(max-width:760px){
+ .leg-stats{padding:14px}
+ .leg-stats dl{grid-template-columns:repeat(3,1fr)}
+ .leg-stats dl div{padding-left:9px}
+ .leg-stats dl div:nth-child(4){border:0;padding:0}
+ .leg-stats dt{font-size:12px}
+ .leg-stats dd{font-size:22px}
+}
 </style>
 <header><span class="logo"><b>◎</b> Dartpunkt</span><button id="newGame">Nowa gra</button></header>
 <main><div class="top"><h1>Tablica wyników</h1><span class="tag" id="mode"></span></div>
 <div id="botPanel" hidden><div><b id="botName"></b> <small id="botStats"></small></div><span id="botResult" role="status"></span></div>
 <section class="score"><canvas id="board" width="740" height="740" aria-hidden="true"></canvas><div class="stats"><div class="player tag" id="player"></div><div class="big" id="remaining" aria-live="polite"></div><span id="caption">punktów do końca</span><div id="other"></div></div></section>
 <div class="hint"><strong>◎ &nbsp; Checkout</strong><span id="checkout"></span></div>
+<div id="legStats"></div>
+<template id="statTemplate">
+<section class="card leg-stats">
+<div class="row"><h2></h2><small>Bieżący leg</small></div>
+<dl>
+<div><dt>Śr. / kolejkę</dt><dd></dd></div>
+<div><dt>Najlepsza</dt><dd></dd></div>
+<div><dt>Kolejki</dt><dd></dd></div>
+<div><dt>100+ pkt</dt><dd></dd></div>
+<div><dt>140+ pkt</dt><dd></dd></div>
+<div><dt>Busty</dt><dd></dd></div>
+</dl>
+</section>
+</template>
 <div class="grid"><section class="card"><h2>Dodaj wynik kolejki</h2><label for="inputDevice">Mikrofon<select id="inputDevice"><option value="">Domyślny mikrofon</option></select></label><button id="findInputs" type="button" style="margin-bottom:12px">Wykryj mikrofony</button><button class="mic" id="mic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0014 0v-2M12 19v3m-4 0h8"/></svg><span id="micLabel">Włącz stały nasłuch</span></button><p class="muted">Włącz mikrofon raz. Powiedz np. „dwadzieścia pięć”, a kolejną liczbę dopiero po następnej kolejce. W ciszy aplikacja czeka.</p><label class="read-setting"><input type="checkbox" id="readScore"><span id="readLabel">Czytaj na głos, ile zostało</span></label>
 <label class="read-setting" id="botReadSetting" hidden><input type="checkbox" id="readBot">Czytaj wynik bota</label>
 <label>Język odczytu wyników<select id="readLang"><option value="pl-PL">Polski</option><option value="en-GB">Angielski (English)</option></select></label>
@@ -47,13 +78,13 @@ function words(n){if(n<10)return ones[n];if(n<20)return teens[n-10];if(n>=100)re
 function parseVoice(s){s=s.toLowerCase().replace(/[.,!?]/g,'').trim().replace(/^(?:wynik|rzuciłem|rzuciłam|mam)\s+/,'').replace(/\s+(?:punktów|punkty|punkt)$/,'').trim();for(let i=0;i<=180;i++)if(s===String(i)||s===words(i))return i;return NaN}
 let game={count:1,start:501,turns:[]},rec=null;try{const saved=JSON.parse(localStorage.dartpunkt);if(saved&&[1,2].includes(saved.count)&&[501,301].includes(saved.start)&&Array.isArray(saved.turns))game=saved}catch{}
 function state(){const left=Array(game.count).fill(game.start);game.turns.forEach((t,i)=>{if(!t.bust)left[i%game.count]-=t.n});const winner=left.indexOf(0),p=winner>=0?winner:game.turns.length%game.count;return {left,p,winner}}
-// Triple probabilities calibrated for the three-dart average across complete legs.
+// Scoring accuracy calibrated for the three-dart average across complete legs.
 const levels=[
-  {name:'Początkujący',avg:35,double:10,accuracy:{301:0.195,501:0.092}},
-  {name:'Amator',avg:50,double:17,accuracy:{301:0.249,501:0.171}},
-  {name:'Klubowy',avg:65,double:25,accuracy:{301:0.323,501:0.253}},
-  {name:'Ekspert',avg:80,double:35,accuracy:{301:0.401,501:0.328}},
-  {name:'Mistrz',avg:95,double:45,accuracy:{301:0.528,501:0.419}}
+  {name:'Początkujący',avg:20,double:10,accuracy:{301:0.116,501:0.086}},
+  {name:'Amator',avg:30,double:17,accuracy:{301:0.203,501:0.179}},
+  {name:'Klubowy',avg:40,double:25,accuracy:{301:0.279,501:0.257}},
+  {name:'Ekspert',avg:50,double:35,accuracy:{301:0.347,501:0.328}},
+  {name:'Mistrz',avg:60,double:45,accuracy:{301:0.410,501:0.393}}
 ];
 const boardOrder=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
 function botVisit(left,level,accuracy){
@@ -75,9 +106,11 @@ function botVisit(left,level,accuracy){
       const target=setup?rest-setup:route?.length<=3-i?Number(route[0].slice(1)):rest===62?10:20;
       const pos=boardOrder.indexOf(target);
       const roll=Math.random();
-      if(roll<Math.max(.035,.55-accuracy*1.25)){
+      if(roll<Math.max(0,.24-accuracy)){
+        hit=0;
+      }else if(roll<Math.max(.035,.83-accuracy*1.35)){
         hit=boardOrder[(pos+(Math.random()<.5?1:19))%20];
-      }else if(!setup && roll>1-accuracy){
+      }else if(!setup && roll>1-accuracy*accuracy){
         hit=target*3; triple=true;
       }else hit=target;
     }
@@ -110,7 +143,32 @@ function scheduleBot(){
   },1600);
 }
 for(const id of ['setup','rewind'])$(id).addEventListener('close',scheduleBot);
-function render(){const {left,p,winner}=state(),n=left[p];$('mode').textContent=game.start+' / DOUBLE OUT';
+function renderStats(){
+  const target=$('legStats');
+  target.replaceChildren();
+  const humans=vsBot()?1:game.count;
+  for(let player=0;player<humans;player++){
+    const card=$('statTemplate').content.cloneNode(true);
+    card.querySelector('h2').textContent=humans===1?'Twoje statystyki':'Statystyki · '+playerName(player);
+    let total=0,best=0,count=0,tons=0,high=0,busts=0;
+    for(let i=player;i<game.turns.length;i+=game.count){
+      const turn=game.turns[i];
+      count++;
+      if(turn.bust){busts++;continue}
+      total+=turn.n;
+      best=Math.max(best,turn.n);
+      if(turn.n>=100)tons++;
+      if(turn.n>=140)high++;
+    }
+    const avg=count?(total/count).toFixed(2).replace('.',','):'—';
+    const values=[avg,count?best:'—',count,tons,high,busts];
+    card.querySelectorAll('dd').forEach((el,i)=>el.textContent=values[i]);
+    target.append(card);
+  }
+}
+function render(){
+  renderStats();
+const {left,p,winner}=state(),n=left[p];$('mode').textContent=game.start+' / DOUBLE OUT';
 const waiting=botTurn();
 $('botReadSetting').hidden=$('readDetails').hidden=!vsBot();
 $('readLabel').textContent=vsBot()?'Czytaj mój wynik':'Czytaj na głos, ile zostało';
